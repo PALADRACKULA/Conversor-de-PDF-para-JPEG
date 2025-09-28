@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conversor PDF para JPEG</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            width: 90%;
+            max-width: 600px;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 16px;
+        }
+        
+        .upload-area {
+            border: 2px dashed #6a11cb;
+            border-radius: 8px;
+            padding: 40px 20px;
+            margin-bottom: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background-color: #f8f9fa;
+        }
+        
+        .upload-area:hover {
+            background-color: #f0f2ff;
+            border-color: #2575fc;
+        }
+        
+        .upload-area.highlight {
+            background-color: #e6f0ff;
+            border-color: #2575fc;
+        }
+        
+        .upload-icon {
+            font-size: 48px;
+            color: #6a11cb;
+            margin-bottom: 15px;
+        }
+        
+        .upload-text {
+            color: #555;
+            margin-bottom: 10px;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .browse-btn {
+            background-color: #6a11cb;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        
+        .browse-btn:hover {
+            background-color: #5a0db3;
+        }
+        
+        .file-info {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .convert-btn {
+            background-color: #2575fc;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: background-color 0.3s;
+            margin-top: 10px;
+            width: 100%;
+            max-width: 200px;
+        }
+        
+        .convert-btn:hover {
+            background-color: #1c65e0;
+        }
+        
+        .convert-btn:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        
+        .preview-container {
+            margin-top: 30px;
+            display: none;
+        }
+        
+        .preview-title {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+        
+        .preview-image {
+            max-width: 100%;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        
+        .download-btn {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: background-color 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .download-btn:hover {
+            background-color: #218838;
+        }
+        
+        .loading {
+            display: none;
+            margin: 20px 0;
+        }
+        
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #6a11cb;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error-message {
+            color: #dc3545;
+            margin-top: 15px;
+            padding: 10px;
+            background-color: #f8d7da;
+            border-radius: 5px;
+            display: none;
+        }
+        
+        footer {
+            margin-top: 30px;
+            color: #888;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Conversor de PDF para JPEG</h1>
+        <p class="subtitle">Converta seus arquivos PDF em imagens JPEG de forma rápida e fácil</p>
+        
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📄</div>
+            <p class="upload-text">Arraste e solte seu arquivo PDF aqui</p>
+            <p class="upload-text">ou</p>
+            <button class="browse-btn">Selecionar Arquivo</button>
+            <input type="file" id="fileInput" class="file-input" accept=".pdf">
+            <p class="file-info" id="fileInfo">Nenhum arquivo selecionado</p>
+        </div>
+        
+        <div class="error-message" id="errorMessage"></div>
+        
+        <button class="convert-btn" id="convertBtn" disabled>Converter para JPEG</button>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Convertendo PDF, por favor aguarde...</p>
+        </div>
+        
+        <div class="preview-container" id="previewContainer">
+            <h2 class="preview-title">Prévia da Conversão</h2>
+            <img id="previewImage" class="preview-image" alt="Prévia da imagem convertida">
+            <a href="#" class="download-btn" id="downloadBtn" download="converted.jpg">Baixar JPEG</a>
+        </div>
+        
+        <footer>
+            <p>Desenvolvido para facilitar seu trabalho! ✨</p>
+        </footer>
+    </div>
+
+    <!-- Incluindo a biblioteca pdf.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.min.js"></script>
+    <script>
+        // Configurar o worker do PDF.js
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.worker.min.js';
+        
+        // Elementos do DOM
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const convertBtn = document.getElementById('convertBtn');
+        const loading = document.getElementById('loading');
+        const previewContainer = document.getElementById('previewContainer');
+        const previewImage = document.getElementById('previewImage');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const errorMessage = document.getElementById('errorMessage');
+        
+        let selectedFile = null;
+        
+        // Eventos de drag and drop
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        ['dragenter', 'dragover'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, highlight, false);
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, unhighlight, false);
+        });
+        
+        function highlight() {
+            uploadArea.classList.add('highlight');
+        }
+        
+        function unhighlight() {
+            uploadArea.classList.remove('highlight');
+        }
+        
+        uploadArea.addEventListener('drop', handleDrop, false);
+        
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            
+            if (files.length) {
+                handleFiles(files);
+            }
+        }
+        
+        // Evento de clique no botão de seleção
+        uploadArea.querySelector('.browse-btn').addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        // Evento de mudança no input de arquivo
+        fileInput.addEventListener('change', function() {
+            if (this.files.length) {
+                handleFiles(this.files);
+            }
+        });
+        
+        // Função para processar os arquivos
+        function handleFiles(files) {
+            const file = files[0];
+            
+            // Verificar se é um arquivo PDF
+            if (file.type !== 'application/pdf') {
+                showError('Por favor, selecione um arquivo PDF válido.');
+                return;
+            }
+            
+            // Verificar o tamanho do arquivo (limite de 10MB)
+            if (file.size > 10 * 1024 * 1024) {
+                showError('O arquivo é muito grande. Por favor, selecione um arquivo menor que 10MB.');
+                return;
+            }
+            
+            selectedFile = file;
+            fileInfo.textContent = `Arquivo selecionado: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+            convertBtn.disabled = false;
+            hideError();
+        }
+        
+        // Evento de clique no botão de conversão
+        convertBtn.addEventListener('click', convertPdfToJpeg);
+        
+        // Função para converter PDF para JPEG
+        async function convertPdfToJpeg() {
+            if (!selectedFile) {
+                showError('Por favor, selecione um arquivo PDF primeiro.');
+                return;
+            }
+            
+            // Mostrar loading
+            loading.style.display = 'block';
+            convertBtn.disabled = true;
+            previewContainer.style.display = 'none';
+            hideError();
+            
+            try {
+                // Ler o arquivo PDF
+                const arrayBuffer = await readFileAsArrayBuffer(selectedFile);
+                
+                // Carregar o PDF
+                const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+                
+                // Pegar a primeira página
+                const page = await pdf.getPage(1);
+                
+                // Configurar o viewport
+                const viewport = page.getViewport({ scale: 2.0 });
+                
+                // Criar um canvas para renderizar a página
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                
+                // Renderizar a página no canvas
+                await page.render({
+                    canvasContext: context,
+                    viewport: viewport
+                }).promise;
+                
+                // Converter o canvas para JPEG
+                const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+                
+                // Atualizar a prévia e o link de download
+                previewImage.src = jpegDataUrl;
+                downloadBtn.href = jpegDataUrl;
+                
+                // Mostrar a prévia
+                loading.style.display = 'none';
+                previewContainer.style.display = 'block';
+                convertBtn.disabled = false;
+                
+            } catch (error) {
+                console.error('Erro na conversão:', error);
+                showError('Erro ao converter o PDF. Por favor, tente novamente com um arquivo válido.');
+                loading.style.display = 'none';
+                convertBtn.disabled = false;
+            }
+        }
+        
+        // Função auxiliar para ler arquivo como ArrayBuffer
+        function readFileAsArrayBuffer(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsArrayBuffer(file);
+            });
+        }
+        
+        // Funções para mostrar/ocultar mensagens de erro
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+        }
+        
+        function hideError() {
+            errorMessage.style.display = 'none';
+        }
+    </script>
+</body>
+</html>
